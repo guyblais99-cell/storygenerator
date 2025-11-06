@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Magical Storyteller & Paginator</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700;800&display=swap" rel="stylesheet">
+
+    <!-- PWA MANIFEST AND THEME SETUP (Kept for PWA compliance outside of this sandbox) -->
+    <meta name="theme-color" content="#6366f1">
+    <link rel="manifest" href="/manifest.json"> 
+    <link rel="apple-touch-icon" sizes="180x180" href="https://placehold.co/180x180/6366f1/ffffff?text=Story">
+    <link rel="icon" type="image/png" sizes="32x32" href="https://placehold.co/32x32/6366f1/ffffff?text=St">
+    <link rel="icon" type="image/png" sizes="16x16" href="https://placehold.co/16x16/6366f1/ffffff?text=St">
+    
+    <style>
+        body {
+            font-family: 'Poppins', sans-serif;
+            background-color: #f0f9ff; /* Light, sky-blue background */
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            padding: 2rem 1rem;
+        }
+        #app-container {
+            max-width: 900px;
+            width: 100%;
+            margin: auto;
+            padding: 0;
+        }
+        .card {
+            background: white;
+            border-radius: 1.5rem;
+            /* New: More colorful, prominent border and shadow */
+            border: 5px solid #6366f1; /* Indigo border */
+            box-shadow: 0 15px 30px -8px rgba(0, 0, 0, 0.2), 0 0 0 5px rgba(99, 102, 241, 0.3);
+            padding: 2rem;
+            transition: opacity 0.3s ease-in-out; /* Added transition for smooth 'page' swap */
+        }
+        h1 {
+            font-size: 2.75rem;
+            font-weight: 800;
+            color: #1e40af; /* Darker blue */
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.1);
+        }
+        h2 {
+            font-size: 1.75rem;
+            font-weight: 700;
+            color: #374151;
+        }
+        .page-text {
+            line-height: 1.8;
+            font-size: 1.25rem;
+            color: #333;
+        }
+        
+        /* --- General Button Styles --- */
+        .story-button {
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+            transform: translateY(0);
+            font-size: 1.25rem;
+            font-weight: 700;
+            border-bottom-width: 4px; /* For a 3D press effect */
+            
+        }
+        .story-button:not(.button-disabled):hover {
+            transform: translateY(-3px) scale(1.02);
+            box-shadow: 0 8px 15px rgba(0, 0, 0, 0.2);
+        }
+        
+        /* --- Difficulty Button Colors --- */
+        .diff-button-easy {
+            background-color: #f59e0b; /* Amber-500 */
+            border-color: #d97706; /* Amber-600 */
+            color: white;
+        }
+        .diff-button-medium {
+            background-color: #14b8a6; /* Teal-500 */
+            border-color: #0d9488; /* Teal-600 */
+            color: white;
+        }
+        .diff-button-hard {
+            background-color: #8b5cf6; /* Violet-500 */
+            border-color: #7c3aed; /* Violet-600 */
+            color: white;
+        }
+
+        /* --- Page Navigation Buttons --- */
+        .button-primary {
+            background-color: #3b82f6; /* Blue-500 */
+            border-color: #2563eb; /* Blue-600 */
+            color: white;
+            padding: 0.85rem 1.5rem;
+            border-radius: 0.75rem;
+            font-weight: 600;
+        }
+        .button-primary:hover:not(.button-disabled) {
+            background-color: #2563eb; /* Blue-600 */
+        }
+
+        /* --- New Story Button Style --- */
+        .button-new-story {
+            background-color: #ef4444; /* Red-500 */
+            border-color: #dc2626; /* Red-600 */
+            color: white;
+        }
+        .button-new-story:hover:not(.button-disabled) {
+            background-color: #f87171; /* Red-400 */
+        }
+        
+        .button-disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+            transform: none !important;
+            box-shadow: none !important;
+        }
+        
+        textarea, select {
+            border: 2px solid #d1d5db;
+            border-radius: 0.75rem;
+            padding: 0.75rem;
+            transition: border-color 0.2s;
+        }
+        textarea:focus, select:focus {
+            border-color: #6366f1;
+            ring: 3px solid rgba(99, 102, 241, 0.3);
+            outline: none;
+        }
+    </style>
+</head>
+<body class="p-4">
+
+    <div id="app-container" class="space-y-8"> 
+
+<header class="text-center mb-6">
+            <h1 class="text-blue-600">Magical Story Generator</h1>
+            <p class="text-gray-600 mt-2 text-lg">Tell me your idea, then choose a reading level to begin!</p>
+        </header>
+
+        
+
+<div id="generation-panel" class="card space-y-6"> 
+
+<h2 class="text-gray-800 text-center">1. Your Story Idea</h2>
+            
+            <textarea id="prompt-input" 
+                      placeholder="A space cat who lost its favorite laser pointer..."
+                      class="w-full text-lg border-gray-300 rounded-lg h-24 resize-none"></textarea>
+            
+            <h2 class="text-gray-800 text-center mt-6">2. Choose Your Reading Level</h2>
+
+            
+
+<div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                
+                <button data-difficulty="easy" id="easy-button" 
+                        class="story-button diff-button-easy py-4 rounded-xl shadow-lg">
+                    Easy
+                    <span class="block text-sm font-normal opacity-80">(Simple words)</span>
+                </button>
+                
+                <button data-difficulty="medium" id="medium-button" 
+                        class="story-button diff-button-medium py-4 rounded-xl shadow-lg">
+                    Medium
+                    <span class="block text-sm font-normal opacity-80">(Standard challenge)</span>
+                </button>
+                
+                <button data-difficulty="hard" id="hard-button" 
+                        class="story-button diff-button-hard py-4 rounded-xl shadow-lg">
+                    Hard
+                    <span class="block text-sm font-normal opacity-80">(Advanced vocabulary)</span>
+                </button>
+            </div>
+            
+            <!-- This element is now repurposed to show simple status updates -->
+            <div id="status-message" class="text-center font-semibold text-indigo-700 min-h-[20px]"></div>
+        </div>
+
+        
+
+<div id="story-display" class="card hidden space-y-5">
+            <!-- This is the title element, now populated by the AI response -->
+            <h2 class="text-blue-600 text-center text-3xl font-extrabold" id="story-title">Your New Adventure!</h2>
+            
+            
+
+<div class="page-text min-h-[250px] border-b-2 border-gray-200 pb-5 mb-4" id="page-content">
+                <!-- Story content goes here -->
+            </div>
+
+            
+
+<div class="flex justify-between items-center pt-2">
+                <button id="prev-button" class="button-primary story-button px-5 py-2 rounded-full button-disabled" disabled>
+                    &#x2B05; Previous
+                </button>
+                <span id="page-info" class="text-base font-medium text-gray-600">Page 1 of 1</span>
+                <button id="next-button" class="button-primary story-button px-5 py-2 rounded-full button-disabled" disabled>
+                    Next &#x27A1;
+                </button>
+            </div>
+
+            <button id="new-story-button" 
+                    class="story-button button-new-story w-full mt-4 py-3 rounded-xl shadow-lg border-b-4">
+                &#x2728; Start a New Story / Choose New Level
+            </button>
+        </div>
+
+        
+
+<div id="custom-alert" class="fixed inset-0 bg-gray-600 bg-opacity-70 hidden flex items-center justify-center p-4 z-50">
+            <div class="bg-white p-8 rounded-2xl shadow-2xl max-w-sm w-full text-center transform scale-95 transition-transform ease-out duration-200">
+                <h3 class="text-2xl font-bold text-red-600 mb-4" id="alert-title">Error!</h3>
+                <p id="alert-message" class="text-gray-700 text-lg mb-6">An unknown error occurred.</p>
+                <button onclick="document.getElementById('custom-alert').classList.add('hidden'); document.getElementById('custom-alert').querySelector('.transform').classList.remove('scale-100'); document.getElementById('custom-alert').querySelector('.transform').classList.add('scale-95');" 
+                        class="w-full bg-red-500 text-white py-3 rounded-lg hover:bg-red-600 transition font-semibold text-lg">
+                    Got It!
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script type="module">
+        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getFirestore, setLogLevel } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // --- GLOBAL VARIABLES (Canvas Environment) ---
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+        const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : null;
+        const initialAuthToken = typeof __initial_auth_token !== 'undefined' ? __initial_auth_token : null;
+
+        let db = null;
+        let auth = null;
+        let userId = 'anon';
+
+        // --- STORY STATE ---
+        let fullStoryText = "";
+        let storyPages = [];
+        let currentPageIndex = 0;
+
+        // --- DOM Elements ---
+        const $promptInput = document.getElementById('prompt-input');
+        const $generationPanel = document.getElementById('generation-panel');
+        const $storyDisplay = document.getElementById('story-display');
+        const $pageContent = document.getElementById('page-content');
+        const $prevButton = document.getElementById('prev-button');
+        const $nextButton = document.getElementById('next-button');
+        const $pageInfo = document.getElementById('page-info');
+        const $statusMessage = document.getElementById('status-message');
+        const $newStoryButton = document.getElementById('new-story-button');
+        
+        // Difficulty Buttons
+        const $easyButton = document.getElementById('easy-button');
+        const $mediumButton = document.getElementById('medium-button');
+        const $hardButton = document.getElementById('hard-button');
+        const $allDiffButtons = [$easyButton, $mediumButton, $hardButton];
+
+
+        // --- UTILITY FUNCTIONS ---
+
+        // Custom alert to replace browser alerts
+        function showAlert(title, message) {
+            document.getElementById('alert-title').textContent = title;
+            document.getElementById('alert-message').textContent = message;
+            document.getElementById('custom-alert').classList.remove('hidden');
+            document.getElementById('custom-alert').querySelector('.transform').classList.remove('scale-95');
+            document.getElementById('custom-alert').querySelector('.transform').classList.add('scale-100');
+        }
+
+        // Exponential backoff retry wrapper for API calls
+        async function retryFetch(url, options, maxRetries = 3) {
+            for (let i = 0; i < maxRetries; i++) {
+                try {
+                    const response = await fetch(url, options);
+                    if (!response.ok) {
+                        const errorBody = await response.json().catch(() => ({}));
+                        throw new Error(`HTTP error! Status: ${response.status}. Message: ${JSON.stringify(errorBody)}`);
+                    }
+                    return response;
+                } catch (error) {
+                    console.error(`Fetch attempt ${i + 1} failed:`, error.message);
+                    if (i === maxRetries - 1) throw error; 
+                    const delay = Math.pow(2, i) * 1000 + Math.random() * 1000;
+                    await new Promise(resolve => setTimeout(resolve, delay));
+                }
+            }
+        }
+
+
+        // --- CORE APPLICATION LOGIC ---
+
+        async function initFirebase() {
+            if (firebaseConfig) {
+                const app = initializeApp(firebaseConfig);
+                db = getFirestore(app);
+                auth = getAuth(app);
+                setLogLevel('error'); 
+
+                try {
+                    if (initialAuthToken) {
+                        await signInWithCustomToken(auth, initialAuthToken);
+                    } else {
+                        await signInAnonymously(auth);
+                    }
+                    userId = auth.currentUser?.uid || crypto.randomUUID();
+                } catch (error) {
+                    console.error("Firebase Auth failed:", error);
+                    showAlert("Authentication Error", "Could not sign in to Firebase. Data saving may not work.");
+                    userId = crypto.randomUUID(); 
+                }
+            } else {
+                console.warn("Firebase config missing. Running without data persistence.");
+            }
+        }
+        
+        // Removed the Service Worker implementation because the environment blocks blob: URLs for registration.
+        // The PWA meta tags remain in the HTML head.
+
+        
+        // --- API FUNCTIONS ---
+
+        /**
+         * Generates a story and a unique title using the Gemini API, adjusting complexity based on difficulty.
+         * @returns {Object|null} An object with { title: string, body: string } or null on failure.
+         */
+        async function generateStory(storyPrompt, difficulty, buttonElement) {
+            const apiKey = ""; // Canvas environment provides this
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${apiKey}`;
+
+            // Define complexity instruction based on selection
+            let complexityInstruction = "";
+            if (difficulty === 'easy') {
+                complexityInstruction = "Use **simple vocabulary**, very **short sentences** (around 5-10 words each), and **basic grammar**, suitable for early readers (Grade 1-2).";
+            } else if (difficulty === 'medium') {
+                complexityInstruction = "Use **standard vocabulary**, **moderate sentence length**, suitable for middle readers (Grade 3-5).";
+            } else if (difficulty === 'hard') {
+                // Hard vocabulary instruction remains the same (Grade 4-5 focus)
+                complexityInstruction = "Use **rich, descriptive language** and **varied, engaging sentences** suitable for readers in **grades 4-5 (ages 9-11)**. Use words that are challenging but recognizable, like 'magnificent,' 'scampered,' or 'investigate.' **Strictly avoid highly formal, archaic, or academic vocabulary** (e.g., words like 'diminutive,' 'subterranean,' 'detritus').";
+            }
+
+            const systemPrompt = `You are a creative writer for children's books. Write a concise, creative title on the very first line, followed by a short, engaging story with a clear beginning, middle, and end, based on the user's prompt. The story (excluding the title) should be around 200 words. Do not use any markdown formatting like '#' or '**' in the output. ${complexityInstruction}`;
+            
+            const payload = {
+                contents: [{ parts: [{ text: `Prompt: ${storyPrompt}` }] }],
+                systemInstruction: { parts: [{ text: systemPrompt }] },
+            };
+
+            // Capture initial button text for reset
+            const initialText = buttonElement.innerHTML;
+
+            try {
+                // UI update during generation
+                $statusMessage.textContent = ""; // Clear main status
+                $allDiffButtons.forEach(btn => btn.disabled = true);
+                $allDiffButtons.forEach(btn => btn.classList.add('button-disabled'));
+                
+                buttonElement.innerHTML = `<svg class="animate-spin -ml-1 mr-3 h-5 w-5 text-white inline" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg> Generating...`;
+                
+                const response = await retryFetch(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                const result = await response.json();
+                
+                // Robust extraction and parsing of the generated text
+                const candidate = result.candidates?.[0];
+                const storyTextWithTitle = candidate?.content?.parts?.[0]?.text;
+
+                if (!storyTextWithTitle) {
+                    throw new Error("API response was valid but contained no text content.");
+                }
+                
+                const lines = storyTextWithTitle.trim().split('\n');
+                // The first line is the title. Use a fallback if empty.
+                const generatedTitle = lines.shift()?.trim() || "A Magical Adventure"; 
+                const storyBody = lines.join('\n').trim();
+
+                // Return an object containing both the title and the body
+                return { title: generatedTitle, body: storyBody };
+
+            } catch (error) {
+                console.error("Error generating story:", error);
+                const errorMessage = error.message.includes('400') || error.message.includes('403')
+                    ? "The API call failed, possibly due to an invalid key or prompt."
+                    : `Network Error: ${error.message}.`;
+                showAlert("Story Generation Failed", errorMessage);
+                $statusMessage.textContent = "Story generation failed. Try again.";
+                return null;
+            } finally {
+                // Reset UI
+                $allDiffButtons.forEach(btn => btn.disabled = false);
+                $allDiffButtons.forEach(btn => btn.classList.remove('button-disabled'));
+                buttonElement.innerHTML = initialText;
+            }
+        }
+
+
+        // --- UI & STATE HANDLERS ---
+
+        /**
+         * Splits the story into pages based on sentence length and difficulty.
+         */
+        function paginateStory(text, difficulty) {
+            let maxSentences;
+
+            // Updated pagination rules: 8, 7, 6 sentences per page
+            if (difficulty === 'easy') {
+                maxSentences = 8; 
+            } else if (difficulty === 'hard') {
+                maxSentences = 6; 
+            } else {
+                maxSentences = 7; // Medium
+            }
+            
+            // Split by sentence, preserving delimiters.
+            const sentences = text.match(/[^.!?]+[.!?]+/g) || [text];
+            let pages = [];
+            let currentPage = [];
+
+            for (let i = 0; i < sentences.length; i++) {
+                currentPage.push(sentences[i].trim());
+                if (currentPage.length >= maxSentences || i === sentences.length - 1) {
+                    if (currentPage.length > 0) {
+                        pages.push(currentPage.join(' '));
+                        currentPage = [];
+                    }
+                }
+            }
+            return pages;
+        }
+
+        function renderCurrentPage() {
+            if (storyPages.length === 0) return;
+
+            const pageText = storyPages[currentPageIndex];
+            const words = pageText.split(/\s+/).filter(word => word.length > 0);
+            
+            // Render words with spaces
+            $pageContent.innerHTML = words.join(' ');
+            
+            $pageInfo.textContent = `Page ${currentPageIndex + 1} of ${storyPages.length}`;
+            
+            // Manage disabled states for navigation buttons
+            if (currentPageIndex === 0) {
+                $prevButton.disabled = true;
+                $prevButton.classList.add('button-disabled');
+            } else {
+                $prevButton.disabled = false;
+                $prevButton.classList.remove('button-disabled');
+            }
+
+            if (currentPageIndex === storyPages.length - 1) {
+                $nextButton.disabled = true;
+                $nextButton.classList.add('button-disabled');
+            } else {
+                $nextButton.disabled = false;
+                $nextButton.classList.remove('button-disabled');
+            }
+        }
+
+        function nextPage() {
+            if (currentPageIndex < storyPages.length - 1) {
+                currentPageIndex++;
+                renderCurrentPage();
+                // Scroll to the top of the story display when navigating pages
+                $storyDisplay.scrollIntoView({ behavior: 'smooth' }); 
+            }
+        }
+
+        function prevPage() {
+            if (currentPageIndex > 0) {
+                currentPageIndex--;
+                renderCurrentPage();
+                // Scroll to the top of the story display when navigating pages
+                $storyDisplay.scrollIntoView({ behavior: 'smooth' }); 
+            }
+        }
+
+        /**
+         * Resets UI to generation panel for a new story.
+         */
+        function startNewStory() {
+            // Hide story panel, show generation panel
+            $storyDisplay.classList.add('hidden');
+            $generationPanel.classList.remove('hidden');
+            
+            // Reset the title to the default text
+            document.getElementById('story-title').textContent = "Your New Adventure!";
+            
+            // Clear story state
+            fullStoryText = "";
+            storyPages = [];
+            currentPageIndex = 0;
+
+            // Clear status
+            $statusMessage.textContent = "Ready for your next amazing idea!";
+            
+            // Scroll back to the top of the generation panel
+            $generationPanel.scrollIntoView({ behavior: 'smooth' });
+        }
+
+
+        // --- EVENT LISTENERS ---
+        
+        // Listeners for the three new difficulty buttons
+        $allDiffButtons.forEach(button => {
+            button.addEventListener('click', async () => {
+                const prompt = $promptInput.value.trim();
+                const difficulty = button.getAttribute('data-difficulty');
+
+                if (!prompt) {
+                    showAlert("Input Required", "Please enter a story idea first!");
+                    return;
+                }
+                
+                // Use the button element itself for status update
+                const storyData = await generateStory(prompt, difficulty, button);
+
+                if (storyData && storyData.body) {
+                    // Set the unique title from the AI response
+                    document.getElementById('story-title').textContent = storyData.title; 
+                    
+                    fullStoryText = storyData.body;
+                    storyPages = paginateStory(fullStoryText, difficulty);
+                    currentPageIndex = 0;
+                    renderCurrentPage();
+
+                    // Hide generation panel and show story panel
+                    $generationPanel.classList.add('hidden');
+                    $storyDisplay.classList.remove('hidden');
+                    $statusMessage.textContent = `Story generated at the ${difficulty} level.`;
+                    
+                    // Scroll to the top of the story display for a "page turn" effect
+                    $storyDisplay.scrollIntoView({ behavior: 'smooth' });
+                }
+            });
+        });
+
+        $nextButton.addEventListener('click', nextPage);
+        $prevButton.addEventListener('click', prevPage);
+        $newStoryButton.addEventListener('click', startNewStory);
+        
+        // Auto-select prompt text when the input field receives focus
+        $promptInput.addEventListener('focus', () => {
+            // Only select if there is text to select
+            if ($promptInput.value.trim().length > 0) {
+                $promptInput.select();
+            }
+        });
+
+        // --- INITIALIZATION ---
+        initFirebase();
+    </script>
+</body>
+</html>
